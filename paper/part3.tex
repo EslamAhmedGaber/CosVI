@@ -1,0 +1,83 @@
+\section{Experiments}\label{sec:experiments}
+
+\subsection{Protocol}\label{sec:protocol}
+
+The experiments isolate the effect of the noise law. Every model uses the same network, optimiser, number of steps and linearised posterior; only the covariance matrix of the noise changes. We compare the exact law with two Markovian lifts. The \emph{rescaled lift} has the five relaxation rates and the optimal weights of \citet{Daems24}. Since
+these rates are fixed numbers and fractional Brownian motion is self-similar, we give this lift, for each $H$, the unit of time in which its law is closest to the exact law. The \emph{tuned lift} has twelve rates over a wider range, also in its best unit of time. Both choices favour the comparator, because they use the exact law that the lift is meant to
+replace. Supplementary Table~<<s:law>> reports how far each lift remains from the exact law.
+
+Models are scored by the evidence of held-out series, computed by \cref{prop:identity} under the model's own noise law. For synthetic data we also report the drift error, the root-mean-square difference between the fitted and the true drift weighted by the occupation density of the true paths. The reference data come from a separate fine-grid simulator. All
+settings are in Supplementary Section~S.5.
+
+\subsection{Synthetic data}\label{sec:synthetic}
+
+The double well has the drift $f(x)=x-x^3$; the Duffing oscillator has $f(x,v)=(v,\,x-x^3-\frac12v)$ and independent noise in both components. We use $T=5$, $\sigma=0.5$, $s=0.05$ and $48$ training series of $20$ observations, with five independent data sets for every $H$. \Cref{tab:synthetic} and \cref{fig:synthetic} show the results.
+
+<<tab_synthetic>>
+
+\emph{The Hurst index, the noise level and the drift are learned together.} Training starts at $H=\frac12$ for every data set. In the double well, the mean estimate is within $<<syn_dev_dw>>$ of the truth for all seven values from $0.15$ to $0.9$, with a standard deviation of at most $<<syn_sd_dw>>$ across data sets. In the Duffing system the largest deviation is $<<syn_dev_du>>$. In
+the double well the estimates are slightly too high at every $H$, most of all for the roughest noise, with $<<syn_hat_15>>$ for a true value of $0.15$. Learning $H$ instead of knowing it changes the mean drift error by at most $<<syn_learn_dr>>$ and the held-out evidence by at most $<<syn_learn_ll>>$ nats per series.
+
+\emph{An approximate noise law is paid for in $\sigma$, or in the drift.} At $H=0.75$ in the double well the rescaled lift loses only $<<g_r_dw_75>>$ nats per series, but it does so by moving the noise level to $\hat\sigma=<<s_r_dw_75>>$ instead of $0.5$. At $H=0.9$ this is no longer enough: the exact law gains $<<g_r_dw_90>>$ nats per series in the double well and $<<g_r_du_90>>$ in the
+Duffing system, and the drift error falls from $<<d_r_dw_90>>$ to $<<d_e_dw_90>>$ and from $<<d_r_du_90>>$ to $<<d_e_du_90>>$. For $H<\frac12$ the lift is close to the exact law and the evidence agrees within $<<g_r_rough>>$ nats; at $H=0.15$ its drift error is even a little smaller.
+
+\emph{A lift can be tuned, but only against the exact law.} With twelve rates and the best unit of time, the lift reaches the evidence of the exact law within $<<g_t_max>>$ nats in all cases and estimates $\sigma$ well except for $H=0.15$. Its rates and its unit of time were chosen with the exact law as the reference, however, and the best choice depends on $H$ and $T$
+(Supplementary Table~<<s:law>>). The exact law needs no such choice.
+
+\begin{widefigure}
+\includegraphics{fig3_synthetic.pdf}
+\caption{Synthetic data. (a) Learned Hurst index, one marker per data set. (b) Estimate of $\sigma$ under each noise law with $H$ known; bars are standard deviations. (c) Mean fitted drift of the double well at $H=0.9$.}\label{fig:synthetic}
+\end{widefigure}
+
+\subsection{A trained posterior as reference}\label{sec:trained}
+
+Standard variational inference trains the posterior instead of computing it. We gave this approach the same double-well data, network, optimiser and exact noise law, a free mean and scale for every noise coordinate ($<<tr_local>>$ parameters per series, against none for \CosVI{}), and $<<tr_steps>>$ training steps instead of $<<steps_dw>>$. The outcome
+follows \cref{sec:coordinates} (Supplementary Table~<<s:trained>>). For true values $H=0.25$, $0.5$, $0.75$ and $0.9$ the mean estimates are $<<tr_grid>>$ in grid innovations and $<<tr_cos>>$ in discrete cosine coordinates; \CosVI{} gives $<<tr_exact>>$. Cosine coordinates thus suffice for the index of persistent noise, but not for the other values. The held-out evidence
+falls by $<<tr_c_lo>>$ to $<<tr_c_hi>>$ nats per series in cosine coordinates and by $<<tr_g_lo>>$ to $<<tr_g_hi>>$ nats in grid innovations, and the drift error is $<<tr_ratio_lo>>$ to $<<tr_ratio_hi>>$ times that of \CosVI{}.
+
+\subsection{Real series}\label{sec:real}
+
+We use the yearly minima of the Nile, the monthly temperature anomaly of the Northern Hemisphere \citep{longmemo} and the logarithm of the daily range of the S\&P~500 index \citep{archpkg}, a standard volatility proxy with observation error $0.29$ \citep{ABD02}. Each series is cut into windows of $50$ observations, and four-fold
+cross-validation holds out every window once.
+
+\emph{The evidence for $H$ has two maxima.} \Cref{fig:real}a shows the evidence as a function of $H$ for a linear drift, where it is exact, maximised over the drift and $\sigma$. All three series have one maximum for rough noise, at $H=<<pf_lo>>$ (in the order above), and one for persistent noise, at $H=<<pf_hi>>$. Between them the evidence falls by at least $<<pf_valley>>$ nats per window. At the rough maximum the state
+returns to its mean slowly, over about $<<pf_slow>>$ time units; at the persistent maximum, within one unit, and it is then close to fractional Gaussian noise, the classical long-memory model \citep{Beran13}. The reason lies in the spectral density of the fractional Ornstein--Uhlenbeck process, which is proportional to $|\omega|^{1-2H}/(\lambda^2+\omega^2)$ for the drift $-\lambda x$ \citep{Cheridito03}. Slow reversion shows the slope $-1-2H$ and fast reversion the slope
+$1-2H$, and in short windows a small $H$ in the first case resembles a large $H$ in the second. For windows of this length the ambiguity is a property of the model, not an accident of the data: if the linear model fitted on one side of $\frac12$ were true, the closest linear model on the other side would be only $<<kl_all>>$ nats per window away in Kullback--Leibler divergence, in either direction. The persistent solution has the higher evidence for the Nile and the temperature, by $<<pf_gap_nile>>$ and $<<pf_gap_temp>>$ nats over all windows, and the rough solution for the volatility proxy, by $<<pf_gap_range>>$ nats. The last margin is not robust: it shrinks to $<<pf_half>>$ nats when the assumed observation error is halved (Supplementary Table~<<s:profile>>). The two solutions of the volatility proxy are the two standard descriptions of volatility, rough \citep{GJR18} and with long memory. A method that is restricted to one side of
+$\frac12$ would report one and miss the other. For the same reason we fit the linear model on both sides of $\frac12$, start the neural drift from both solutions, and keep the one with the higher training evidence.
+
+\emph{Fractional noise is needed, and the neural drift helps for one series.} \Cref{tab:real} compares the models on all held-out windows. With the same neural drift, the learned index gains $<<rb_nile>>$, $<<rb_temperature>>$ and $<<rb_range>>$ nats per window over Brownian noise, and three initial networks agree within $<<rs_max>>$ nats. For the temperature series the
+neural model also gains $<<rt_linear>>$ nats per window over the linear drift and $<<rt_classical>>$ over a stationary model of fractional Gaussian noise plus white noise. Its drift pulls strongly for moderate anomalies and saturates for very cold months (\cref{fig:real}c), which gives a heavier lower tail than a Gaussian model. The three largest gains come from the windows with the three coldest months; the other windows gain $<<rt_rest>>$ nats on average. The series also has a trend and a changing variance, which are not modelled, so the gain
+shows better prediction and does not prove a nonlinear climate. For the Nile and the volatility proxy the linear and the stationary model are within $<<rx_max>>$ nats of the neural one, and at the persistent solution the neural drifts are close to linear over most of the range.
+
+\emph{Approximate laws and accuracy.} The rescaled lift loses $<<rt_rescaled>>$ nats on the temperature series, while the tuned lift stays within $<<rx_tuned>>$ nats of the exact law on all three. For the volatility proxy both lifts are slightly ahead, by at most $<<rr_ahead>>$ nats. The smallest ESS of the neural model in a held-out window is $<<rn_ess>>$ of $256$, for the temperature. With a grid twice as fine, the held-out evidence of the Nile and temperature models
+changes by at most $<<rn_fine>>$ nats.
+
+<<tab_real>>
+
+\begin{widefigure}
+\includegraphics{fig4_real.pdf}
+\caption{Real series. (a) Evidence of a linear drift per window, relative to its maximum (marker). (b) Posterior mean and $95\%$ band in a held-out Nile window. (c) Neural drift at the persistent solution, median over folds and initial networks, divided by the linear reversion rate.}\label{fig:real}
+\end{widefigure}
+
+\subsection{Grid refinement and cost}\label{sec:cost}
+
+\Cref{prop:identity} holds on every grid, and \cref{thm:order} predicts that the evidence converges as $N$ grows. Supplementary Table~<<s:mesh>> refines the grid from $N=80$ to $N=5120$ for the double well with known drift. The evidence changes by at most $<<mesh_dll>>$ nats per series. The gap of the bound rises from $<<mesh_gap_a>>$ to $<<mesh_gap_b>>$ nats at
+$H=0.15$ and stays between $<<mesh_gap_lo>>$ and $<<mesh_gap_hi>>$ at $H=0.75$. The median ESS at $H=0.15$ falls from $<<mesh_ess_a>>$ to $<<mesh_ess_b>>$ of $512$. One gradient evaluation for $16$ series takes $<<mesh_ms_a>>$~ms at $N=80$ and $<<mesh_ms_b>>$~ms at $N=5120$ on a laptop GPU with 6~GB of memory, that is, $64$ times as many steps cost
+$<<mesh_ms_ratio>>$ times as much time. Peak memory grows from $<<mesh_mem_a>>$ to $<<mesh_mem_b>>$~MiB. Training on five data sets for seven Hurst indices, $35$ neural SDEs in one batch, took $<<dw_minutes>>$ minutes for $800$ steps.
+
+\subsection{Limits}\label{sec:limits}
+
+\emph{Sparse observations of a multimodal path.} The posterior $q$ is Gaussian and follows one mode. For a drift with several wells and five noisy observations, the corrected evidence was too low by up to $<<chk_fail>>$ nats against $2\times10^6$ simulated paths. The ESS was at most $<<chk_ess_fail>>$ of $20{,}000$ in these cases and flags them. With one well it
+agreed within Monte Carlo error (Supplementary Section~S.4). A large ESS does not prove that no mode was missed.
+
+\emph{Heavy-tailed weights.} The variance of $e^\Delta$ need not be finite. In repeated runs on one problem the ESS dropped from about $<<chk_ess_typ>>$ to $<<chk_ess_low>>$ of $20{,}000$ although the evidence hardly moved. We therefore report the smallest ESS next to the median, and train on the bound, which does not use the weights.
+
+\emph{Model class.} The noise is additive with a constant diagonal scale, and $H$ is constant in time. State-dependent noise would change \eqref{eq:trap} and, for $H\le\frac12$, the meaning of the integral. The cost grows with the cube of $md$, so long series must be split into windows, as in \cref{sec:real}, and memory beyond a window is ignored. We tested
+$d\le2$. The observation noise $s$ is treated as known.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Neural SDEs with fractional noise can be trained under the exact noise law on the solver grid, for every $0<H<1$ and without trainable posterior parameters. Linearising the drift gives a Gaussian model that is solved in closed form, and the evidence identity turns this solution into a lower bound, a corrected evidence and a diagnostic. The strong order
+$H+\frac12$ holds for rough and persistent noise alike. The separation theorem explains why the coordinates of a diagonal posterior matter, how much is lost and in which direction $H$ is biased. On synthetic data the method recovers $H$, $\sigma$ and the drift together, and at $H=0.9$ its drift error is $<<x_dw_90>>$ times smaller than with a published five-term lift. On three real series the evidence has one maximum on each side of $\frac12$, so the
+Hurst index of a mean-reverting model should be searched over the whole interval $(0,1)$. Natural next steps are state-dependent noise, posteriors with several modes for sparse data, and long series without windows.
+

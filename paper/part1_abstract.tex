@@ -1,0 +1,11 @@
+\begin{abstract}
+Neural stochastic differential equations with fractional noise describe data with memory, but the noise is not Markovian, and variational methods replace it by an approximation. We show that this is not necessary. The drift, the noise level and the Hurst index $H\in(0,1)$ are learned under the exact law of the noise on the solver grid. The drift is
+linearised along a path, the resulting Gaussian model is solved in closed form with fast Fourier transforms, and an identity for the evidence corrects for the nonlinearity. The posterior has no trainable parameters, and an effective sample size warns when it should not be trusted. We prove that the solver has strong order $H+\frac12$ for rough and
+persistent noise alike. We also prove that, as the grid is refined, a diagonal posterior loses the largest possible amount in grid coordinates and a bounded amount in cosine coordinates. On double-well data the mean estimate of $H$ is within $<<syn_dev_dw>>$ of the truth for seven values from $0.15$ to $0.9$. At $H=0.9$ the drift error is
+$<<x_dw_90>>$ times smaller than with a published five-term Markovian approximation; twelve terms tuned against the exact law perform as well as the exact law. For Nile minima, hemispheric temperature and the range of the S\&P~500, the evidence has two maxima in $H$, one on each side of $\frac12$, because the fitted model on one side has a near-copy on the other.
+\end{abstract}
+\begin{keyword}
+fractional Brownian motion \sep neural stochastic differential equation \sep variational inference \sep Hurst index \sep long memory \sep rough noise
+\end{keyword}
+\end{frontmatter}
+

@@ -1,0 +1,165 @@
+\section{Model and exact grid law}\label{sec:model}
+
+Fractional Brownian motion (fBm) $B_H$ with Hurst index $0<H<1$ is the centred Gaussian process with $\E[B_H(s)B_H(t)]=\frac12(s^{2H}+t^{2H}-|t-s|^{2H})$. Its increments are persistent for $H>\frac12$ and rough and negatively correlated for
+$H<\frac12$. The latent state $X_t\in\R^d$ and its observations satisfy
+\begin{equation}\label{eq:model}
+\onetwo{\dd X_t=f_\theta(X_t)\dd t+\Sigma\,\dd B_H(t),\qquad y_i=X_{t_i}+s\,\varepsilon_i,\quad i=1,\dots,m,}
+{\begin{aligned}\dd X_t&=f_\theta(X_t)\dd t+\Sigma\,\dd B_H(t),\\ y_i&=X_{t_i}+s\,\varepsilon_i,\quad i=1,\dots,m,\end{aligned}}
+\end{equation}
+where $f_\theta$ is a neural drift, $\Sigma=\diag(\sigma_1,\dots,\sigma_d)$ with $\sigma_c>0$, the $d$ components of $B_H$ are independent, $X_0\sim\N(0,I_d)$ and $\varepsilon_i\sim\N(0,I_d)$. With additive noise the integral in \eqref{eq:model} needs no
+stochastic calculus, for any $H$. Given $M$ independent series, we estimate $(\theta,\Sigma,H)$ and the latent paths.
+
+\subsection{Trapezoidal grid model}\label{sec:grid}
+
+Let $h=T/N$, $t_n=nh$, and let the observation times lie on the grid. The model used for inference is
+\begin{equation}\label{eq:trap}
+\onetwo{x_{n+1}=x_n+\tfrac h2\{f_\theta(x_n)+f_\theta(x_{n+1})\}+\Sigma v_n,\qquad v_n=B_H(t_{n+1})-B_H(t_n).}
+{\begin{aligned}x_{n+1}&=x_n+\tfrac h2\{f_\theta(x_n)+f_\theta(x_{n+1})\}+\Sigma v_n,\\ v_n&=B_H(t_{n+1})-B_H(t_n).\end{aligned}}
+\end{equation}
+In each component, $v=(v_0,\dots,v_{N-1})\sim\N(0,K_H)$ is fractional Gaussian noise with Toeplitz covariance
+$(K_H)_{jk}=\rho(|j-k|)$, $\rho(k)=\frac12h^{2H}(|k+1|^{2H}-2|k|^{2H}+|k-1|^{2H})$. No lift or truncation enters: the noise in \eqref{eq:trap} has exactly the law of the increments of $B_H$. The matrix $K_H$ is the leading block of a circulant matrix of
+size $2N$, whose eigenvalues are non-negative for every $0<H<1$ \citep{DaviesHarte87,DietrichNewsam97,Craigmile03,Perrin02}. A product $K_Hv$ and an exact sample of $v$ therefore cost two real fast Fourier transforms (FFT), and both are smooth functions of $H$.
+
+The next theorem shows that \eqref{eq:trap} is accurate for every Hurst index, including the rough range.
+
+\begin{theorem}[Strong order for every Hurst index]\label{thm:order}
+Let $0<H<1$, let $f\colon\R^d\to\R^d$ be bounded with bounded first and second derivatives, and let $X_0$ be independent of $B_H$. There are constants $C,h_0>0$ such that, for $h\le h_0$,
+\[\max_{0\le n\le N}\big(\E|X_{t_n}-x_n|^2\big)^{1/2}\le C\,h^{H+1/2}.\]
+If $p(y)$ and $p_N(y)$ are the likelihoods of the observations under \eqref{eq:model} and \eqref{eq:trap}, then $|p(y)-p_N(y)|\le C'h^{H+1/2}$ for every $y$.
+\end{theorem}
+
+Networks with $\tanh$ hidden layers and a linear output satisfy the assumptions. The drifts for the real series in \cref{sec:real} add an unbounded linear term, and there we check the grid by refinement. For $H>\frac12$ the exponent $H+\frac12$ is in general the best possible for any method that uses only the grid values of $B_H$ \citep{Neuenkirch08}. For $H<\frac12$ the Euler scheme has the same exponent up to an arbitrarily small loss \citep{BDG21}, and
+for $H>\frac12$ the Crank--Nicolson scheme has been analysed by \citet{HLN21}. The point of \cref{thm:order} is that one scheme and one proof cover the whole range, so $H$ can be learned without knowing in advance on which side of $\frac12$ it lies. The proof in
+\ref{app:order} removes the drift by a fractional Girsanov transformation and bounds the remaining quadrature error by the Clark--Ocone formula. Schemes with interior stages that see a linearly interpolated path lose this property: a classical Runge--Kutta step has a mean error of order
+$h^{2H}$ when $H<\frac12$, because the interpolated path has the wrong variance between grid points. In \cref{fig:theory}a the measured orders of \eqref{eq:trap} differ from $H+\frac12$ by at most $<<ord_dev>>$. At $H=0.15$ the Runge--Kutta scheme reaches only $<<ord_rk_15>>$, against $<<ord_tr_15>>$ for \eqref{eq:trap}.
+
+\section{Corrected solver-linearised variational inference}\label{sec:method}
+
+\CosVI{} (corrected solver-linearised variational inference) replaces the neural drift by its linearisation along a path, solves the resulting Gaussian model exactly, and then corrects for the nonlinearity.
+
+\subsection{The linearised model}\label{sec:linearised}
+
+Let $\bar x=(\bar x_0,\dots,\bar x_N)$ be any path, $F_n=\nabla f_\theta(\bar x_n)$ the Jacobian matrix and $\ell_n(x)=f_\theta(\bar x_n)+F_n(x-\bar x_n)$. Replacing $f_\theta(x_n)$ by $\ell_n(x_n)$ in \eqref{eq:trap} gives a linear recursion and hence a Gaussian model $\plin$ in which the stacked observations are
+\begin{equation}\label{eq:lin}
+y=a+Jv+J_0x_0+s\varepsilon,\qquad J\in\R^{md\times dN},\quad J_0\in\R^{md\times d}.
+\end{equation}
+The entries of $J$ are products of $d\times d$ transition matrices. Computing them needs all drift evaluations at once, in parallel over time, and only $N/m+m$ sequential matrix products. With $\mathcal K=I_d\otimes K_H$, $r=y-a$ and
+\begin{equation}\label{eq:C}
+C=J\mathcal KJ^\top+J_0J_0^\top+s^2I_{md},
+\end{equation}
+the linearised model has the closed-form evidence
+\begin{equation}\label{eq:evlin}
+\log\plin(y)=-\tfrac12r^\top C^{-1}r-\tfrac12\log\det C-\tfrac{md}2\log2\pi,
+\end{equation}
+and its posterior $q=\plin(\,\cdot\mid y)$ is Gaussian. The posterior means are $\bar v=\mathcal KJ^\top C^{-1}r$ and $J_0^\top C^{-1}r$. Exact joint samples follow by pathwise conditioning \citep{Wilson20}: draw $(v',x_0',\varepsilon')$ from the prior, set $\delta=C^{-1}(Jv'+J_0x_0'+s\varepsilon')$ and return
+\begin{equation}\label{eq:matheron}
+v=\bar v+v'-\mathcal KJ^\top\delta,\qquad x_0=J_0^\top C^{-1}r+x_0'-J_0^\top\delta .
+\end{equation}
+No $N\times N$ matrix is formed, and $q$ has no trainable parameters.
+
+The path is updated by $\bar x\leftarrow\E_q[x]$. This is a Gauss--Newton step for the posterior mode, as in iterated Kalman smoothing \citep{Bell94}. A Kalman recursion is not available here because fBm has no finite-dimensional Markov state; the FFT products and the $md\times md$ matrix $C$ take its place.
+
+\subsection{The correction}\label{sec:correction}
+
+Write $e_n=f_\theta(x_n)-\ell_n(x_n)$ for the part of the drift that the linearisation misses, let $v$ be the noise that generates $x$ in the linearised recursion, and let $g_n=\frac h2\Sigma^{-1}(e_n+e_{n+1})$. Then $v-g$ is the noise that generates the same path in \eqref{eq:trap}. Put
+\begin{equation}\label{eq:Delta}
+\Delta(x)=\big(v-\tfrac12g\big)^{\!\top}\mathcal K^{-1}g+\sum_{n=1}^N\log\frac{\det\{I-\frac h2\nabla f_\theta(x_n)\}}{\det\{I-\frac h2F_n\}} .
+\end{equation}
+
+\begin{proposition}[Evidence identity and bounds]\label{prop:identity}
+Assume $\frac h2\nabla f_\theta$ has no real eigenvalue in $[1,\infty)$ and that each step of \eqref{eq:trap} has one solution, for example $\frac h2\sup\|\nabla f_\theta\|<1$. For every path $\bar x$, every $0<H<1$ and every $y$:
+\begin{enumerate}
+\item[(i)] $\log p_N(y)=\log\plin(y)+\log\E_q[e^{\Delta(x)}]$;
+\item[(ii)] for independent $x^{(1)},x^{(2)},\dots\sim q$ and $S\ge1$,
+\begin{equation}\label{eq:bound}
+\begin{aligned}\mathcal L_S&=\log\plin(y)+\E\Big[\log\frac1S\sum_{j=1}^Se^{\Delta(x^{(j)})}\Big]\onetwo{}{\\&}\le\mathcal L_{S+1}\le\log p_N(y),\end{aligned}
+\end{equation}
+and $\log p_N(y)-\mathcal L_1=\KL\{q\,\|\,p_N(\,\cdot\mid y)\}$;
+\item[(iii)] if $f_\theta$ is affine, then $\Delta=0$, $q$ is the exact posterior and $\mathcal L_1=\log p_N(y)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The map $v\mapsto x$ of \eqref{eq:trap} is a bijection for given $x_0$, with $\partial v_n/\partial x_{n+1}=\Sigma^{-1}\{I-\frac h2\nabla f_\theta(x_{n+1})\}$ and block-triangular Jacobian. Thus
+$\log p_N(x)-\log\plin(x)=\frac12v^\top\mathcal K^{-1}v-\frac12(v-g)^\top\mathcal K^{-1}(v-g)$ plus the determinants in \eqref{eq:Delta}, which is $\Delta(x)$. Both models have the same observation density $p(y\mid x)$, so
+$p_N(y)=\int e^{\Delta(x)}\plin(x)p(y\mid x)\dd x=\plin(y)\,\E_q[e^\Delta]$. Part (ii) is the importance-weighted bound of \citet{Burda16} with weights $\plin(y)e^{\Delta}$, and (iii) holds because $e_n=0$.
+\end{proof}
+
+The only error of $q$ comes from the nonlinearity of the drift within the spread of $q$; the noise law, the observations and their memory are treated exactly. As $h\to0$, \eqref{eq:Delta} is the discrete counterpart of the
+fractional Girsanov formula \citep{NualartOuknine02} for replacing the linearised drift by $f_\theta$. The bound gap and the effective sample size (ESS) of the weights $e^\Delta$ level off as the grid is refined (\cref{sec:cost}). The weights may have heavy tails, so the ESS is itself random and should be read as a warning light, not as a guarantee. Correcting a linear Gaussian approximation by importance sampling is classical
+for Markovian state-space models \citep{ShephardPitt97,DurbinKoopman97}; \cref{prop:identity} brings the idea to noise without a Markov state.
+
+\subsection{Gradients and training}\label{sec:training}
+
+The only operation with $K_H^{-1}$ is the first term of \eqref{eq:Delta}. For $\psi=b^\top K_H^{-1}g$ and $\alpha_u=K_H^{-1}u$,
+\begin{equation}\label{eq:implicit}
+\dd\psi=\alpha_g^\top\dd b+\alpha_b^\top\dd g-\alpha_b^\top(\dd K_H)\alpha_g,
+\end{equation}
+so two linear solves give the value and all gradients, and $\partial_HK_H$ again acts through the FFT. For $N\le512$ we use a Cholesky factor, and beyond that conjugate gradients with a circulant preconditioner \citep{ChanNg96}. The Hurst index is thus an ordinary trainable parameter on $(0,1)$. \Cref{alg:train} lists one training step.
+Since \cref{prop:identity} holds for every path $\bar x$, treating $\bar x$ as fixed in the gradient does not invalidate the bound.
+
+\begin{algobox}{One training step of \CosVI{} for a batch of series.}{alg:train}
+\textbf{Input:} observations $y$, path $\bar x$ (initially the interpolated data), parameters $\theta$, $\log\Sigma$, $\operatorname{logit}H$, sample size $S$ (even).
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Evaluate $f_\theta$ and $\nabla f_\theta$ along $\bar x$; form $J$, $J_0$, $a$, the FFT products $\mathcal KJ^\top$ and the Cholesky factor of $C$.
+\item Compute $\log\plin(y)$ from \eqref{eq:evlin} and draw $S/2$ antithetic pairs $x^{(j)}\sim q$ from \eqref{eq:matheron}.
+\item Set $\widehat{\mathcal L}=\log\plin(y)+S^{-1}\sum_j\Delta(x^{(j)})$; update $(\theta,\Sigma,H)$ by one Adam step on its gradient.
+\item Replace $\bar x$ by $\E_q[x]$, with a step of at most one unit in the largest component.
+\end{enumerate}
+\end{algobox}
+
+One step costs $O(md^2N\log N+m^2d^3N+m^3d^3)$ operations and $O(md^2N)$ memory per series. The dependence on $N$ is quasi-linear, and the method suits the common case of tens to hundreds of observations per series.
+
+\section{What the choice of coordinates costs}\label{sec:coordinates}
+
+Variational methods for fractional noise often write the noise as a linear map of standard Gaussian coordinates, a non-centred parametrisation \citep{Papaspiliopoulos07}, and use a Gaussian posterior with diagonal or block-diagonal covariance. All exact coordinate systems describe the same prior. This section shows that they lose very different
+amounts, that the loss does not vanish under grid refinement, and that it biases the estimate of $H$. \CosVI{} avoids the issue: its posterior $q$ carries the full covariance and does not depend on coordinates.
+
+\subsection{A separation between coordinate systems}
+
+Consider one component ($d=1$) and linear observations $y_i=L_i(B_H)+s\varepsilon_i$, as in \eqref{eq:lin}, where $L_i(B_H)=\int_0^Tg_i\,\dd B_H$ and $g_i$ has bounded variation $V_i$ on $[0,T]$, jump at the observation time included. For a linearised drift with slopes in $[-2/h,0]$ one has $V_i\le2\sigma$. On the grid, $g_i$ is
+piecewise constant. An \emph{exact coordinate system} is a linear map from $z\sim\N(0,I_D)$ onto the noise increments with the right law. Let $\phi_k\in\R^m$ be the vector of covariances between $z_k$ and $(L_1,\dots,L_m)$. The matrix $P=\sum_k\phi_k\phi_k^\top=\Cov(L)$ is the same in all systems, and so is the total
+sensitivity $\Sn=\tr P/s^2$. Among Gaussians with diagonal covariance in $z$, the smallest divergence from the exact posterior is \citep{TurnerSahani11}
+\begin{equation}\label{eq:gap}
+\Gap=\frac12\Big\{\sum_{k}\log\Big(1+\frac{|\phi_k|^2}{s^2}\Big)-\log\det\Big(I+\frac P{s^2}\Big)\Big\}.
+\end{equation}
+Only the first sum depends on the coordinates. It is small if a few coordinates carry the sensitivity, and it reaches its maximum $\Sn$ if the sensitivity is spread thinly.
+
+We compare three systems. \emph{Grid innovations} use $z=L_K^{-1}v$ with the Cholesky factor of $K_H$; \emph{rotated coordinates} apply a Haar-distributed rotation to them. \emph{Cosine coordinates} use the $J$ whitened variables $\xi=L_G^{-1}Z$ with $Z_k=\int_0^Th_k\,\dd B_H$ for the cosine basis
+$h_0=T^{-1/2}$, $h_k=\sqrt{2/T}\cos(k\pi t/T)$ and $L_GL_G^\top=\E[ZZ^\top]$, whose entries are known in closed form \citep[Proposition~1]{CosChaos}, followed by $N-1$ whitened coordinates of the independent residual $B_H-\E[B_H\mid\xi]$ at the interior grid points. The residual covariance is
+positive definite for every $0<H<1$ (Supplementary Section~S.2).
+
+\begin{theorem}[Separation]\label{thm:separation}
+Let $0<H<1$, let $a_*=\frac{T^{2H}}{s^2}\sum_iV_i^2\max\{1,4^H\mu_Hc_H/(H\pi^{1+2H})\}$ with $c_H=\Gamma(2H+1)\sin\pi H$ and $\mu_H=\max\{1,(1-\cos\pi H)^{-1}\}$, and let $\kappa_H$ be the constant in \eqref{eq:kappa}, which depends on $H$ only.
+\begin{enumerate}
+\item[(a)] \emph{Grid and rotated coordinates.} Let $N\to\infty$ with $L_i$ converging in $L^2$ and $\Sn\to\Sn_\infty$, $P\to P_\infty$. In grid innovations, and in mean over the rotations in rotated coordinates,
+\[\Gap\longrightarrow\tfrac12\big\{\Sn_\infty-\log\det(I+P_\infty/s^2)\big\}.\]
+\item[(b)] \emph{Cosine coordinates.} For all $N>J\ge1$,
+\[\Gap\le\tfrac12\Big\{\log(1+\Sn)+\kappa_H\,a_*^{1/(1+2H)}+a_*J^{-2H}\Big\}.\]
+\item[(c)] \emph{Block family.} If $q$ has full covariance in the $J$ cosine coordinates and diagonal covariance in the residual, then for all $N>J\ge1$
+\[0\le\Gap\le\tfrac12a_*J^{-2H}.\]
+\end{enumerate}
+An initial state $X_0$ adds one coordinate to every system and at most $\frac12\log(1+|J_0|^2/s^2)$ to {\upshape(a)} and {\upshape(b)}.
+\end{theorem}
+
+By (a), refining the grid makes the diagonal posterior worse, up to a loss that grows linearly with the information $\Sn$. By (b), the loss in cosine coordinates is bounded for all $N$. As $s\to0$ it grows at most like $s^{-2/(1+2H)}$, whereas $\Sn$ grows like $s^{-2}$, because the smooth low-frequency modes carry the sensitivity. The constants follow from the sharp tail bound of the
+cosine expansion \citep[Proposition~2 and Lemma~3]{CosChaos}; the same lemma underlies the long-memory intervals in \citep{CosCert}. By (c), $J\gtrsim a_*^{1/(2H)}$ modes make the block family accurate. This number is moderate for persistent noise and large for rough noise.
+
+\Cref{fig:theory}b shows the three regimes for a linear drift with $m=20$, $s=0.05$ and $J=64$. From $N=80$ to $N=2560$ the loss of grid innovations at $H=0.75$ grows from $<<sep_grid_a>>$ to $<<sep_grid_b>>$ nats, while the diagonal and block families in cosine coordinates stay at $<<sep_cos>>$ and $<<sep_block>>$ nats. For rough noise the bounds are weaker: at
+$H=0.25$ the two cosine families rise from $<<sep_cos_r_a>>$ to $<<sep_cos_r_b>>$ and from $<<sep_block_r_a>>$ to $<<sep_block_r_b>>$ nats, still far below $<<sep_grid_r_b>>$ for grid innovations.
+
+\begin{widefigure}
+\includegraphics{fig2_theory.pdf}
+\caption{Theory checks. (a) Strong error against a fine reference solution. (b) Divergence \eqref{eq:gap} between the best Gaussian of each family and the exact posterior, linear drift, $J=64$. (c) Limit \eqref{eq:bias} of the estimate of $H$ for each family.}\label{fig:theory}
+\end{widefigure}
+
+\subsection{Bias of the Hurst index}\label{sec:bias}
+
+The gap depends on $H$ through the prior, so maximising a bound moves the estimate. For a linear Gaussian model the gap $\Gap(\vartheta)$ of a given family does not depend on the data, where $\vartheta=(H,\sigma)$. As the number of series grows, the maximiser of the bound converges to
+\begin{equation}\label{eq:bias}
+\onetwo{\vartheta^*=\operatorname*{arg\,max}_\vartheta\big[-\KL\{p_{\vartheta_0}(y)\,\|\,p_\vartheta(y)\}-\Gap(\vartheta)\big],\qquad \vartheta^*-\vartheta_0\approx-I(\vartheta_0)^{-1}\nabla\Gap(\vartheta_0),}
+{\begin{gathered}\vartheta^*=\operatorname*{arg\,max}_\vartheta\big[-\KL\{p_{\vartheta_0}(y)\,\|\,p_\vartheta(y)\}-\Gap(\vartheta)\big],\\ \vartheta^*-\vartheta_0\approx-I(\vartheta_0)^{-1}\nabla\Gap(\vartheta_0),\end{gathered}}
+\end{equation}
+where $\vartheta_0$ is the true value and $I$ the Fisher information of one series; compare \citep{TurnerSahani11}. More data do not remove this bias. \Cref{fig:theory}c evaluates \eqref{eq:bias} exactly. A diagonal posterior in grid innovations drives $H$ to the lower end of the search range for every truth up to $<<bias_grid_upto>>$. The diagonal and block families in cosine
+coordinates move true values between $<<bias_cos_from>>$ and $<<bias_cos_to>>$ to between $<<bias_cos_lo>>$ and $<<bias_cos_hi>>$, and for a truth of $0.15$ they too end at the lower limit. The full Gaussian posterior of \CosVI{} is exact here and returns the truth.
+

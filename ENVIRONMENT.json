@@ -1,0 +1,14 @@
+{
+ "python": "3.12.4",
+ "system": "Windows 10, 64 bit",
+ "processor": "Intel Core i7-10750H, 6 cores",
+ "gpu": "NVIDIA GeForce RTX 2060, 6 GB",
+ "packages": {
+  "torch": "2.6.0+cu124",
+  "numpy": "2.2.6",
+  "scipy": "1.14.1",
+  "arch": "8.0.0",
+  "matplotlib": "3.9.2"
+ },
+ "tex": "TeX Live 2025"
+}

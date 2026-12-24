@@ -1,0 +1,67 @@
+\FloatBarrier
+\appendix
+\section{Proof of \texorpdfstring{\cref{thm:order}}{the convergence theorem}}\label{app:order}
+
+$C$ denotes a constant that may change from line to line and depends only on $H$, $T$, $\Sigma$, $d$ and the bounds on $f$ and its derivatives, and $\|\cdot\|_p$ is the norm of $L^p(\Omega)$. For a function $\psi$ let $\mathcal T_k(\psi)=\int_{t_k}^{t_{k+1}}\psi(u)\dd u-\frac h2\{\psi(t_k)+\psi(t_{k+1})\}$ be the trapezoidal error on
+the $k$-th interval.
+
+\emph{Step 1: reduction to quadrature.} Let $\epsilon_n=X_{t_n}-x_n$ and $M_n=\sum_{k<n}\mathcal T_k(f(X))$. Subtracting \eqref{eq:trap} from \eqref{eq:model} gives $\epsilon_n=M_n+\frac h2\sum_{k<n}\{f(X_{t_k})-f(x_k)+f(X_{t_{k+1}})-f(x_{k+1})\}$, because the noise is the same in both. If $f$ has Lipschitz constant $L$ and
+$hL\le\frac12$, the discrete Gronwall inequality yields $\max_n\|\epsilon_n\|_2\le C\max_n\|M_n\|_2$.
+
+\emph{Step 2: removing the drift.} Let $Y=X_0+\Sigma B_H$. By the fractional Girsanov theorem \citep{NualartOuknine02}, the law of $X$ has the density $\Lambda=\exp(\int_0^Tw_u\dd W_u-\frac12\int_0^T|w_u|^2\dd u)$ with respect to the law of $Y$, where $W$ is the Brownian motion that generates $B_H$ on $[0,T]$ and
+$w=\mathbb K_H^{-1}\int_0^\cdot\Sigma^{-1}f(Y_u)\dd u$ for the integral operator $\mathbb K_H$ of $B_H$. If $H\le\frac12$, then $|w_u|\le Cu^{1/2-H}$ since $f$ is bounded. If $H>\frac12$, then $w_u=u^{H-1/2}D^{H-1/2}\{u^{1/2-H}\Sigma^{-1}f(Y_u)\}$ with a fractional
+derivative, and for $H-\frac12<\gamma$ one has $|w_u|\le C(u^{1/2-H}+[f(Y)]_\gamma)$ with the H\"older seminorm $[\cdot]_\gamma$. Choose $\gamma'<H$ and $\eta<1$ with $\eta\gamma'>H-\frac12$, which is possible because $(H-\frac12)/H<1$. Since $f$ is bounded and Lipschitz, $|f(x)-f(y)|\le C|x-y|^\eta$, so
+$[f(Y)]_{\eta\gamma'}\le C[B_H]_{\gamma'}^\eta$ and $\int_0^T|w_u|^2\dd u\le C(1+[B_H]_{\gamma'}^{2\eta})$. As $2\eta<2$, Fernique's theorem shows that $\int|w|^2$ has exponential moments of every order. Novikov's condition holds and, by the Cauchy--Schwarz inequality, $\E\Lambda^2<\infty$. Therefore
+\[\|M_n\|_2^2=\E\Big[\Lambda\,\Big|\sum_{k<n}\mathcal T_k(f(Y))\Big|^2\Big]\le C\,\Big\|\sum_{k<n}\mathcal T_k(f(Y))\Big\|_4^2 .\]
+We condition on $X_0$, write $\varphi(z)=f(X_0+\Sigma z)$ and bound $Q_n=\sum_{k<n}\mathcal T_k(\varphi(B_H))$ in $L^4$, uniformly in $X_0$. By components we may take $\varphi$ real-valued.
+
+\emph{Step 3: the mean.} $\E\varphi(B_H(u))=\Phi(u^{2H})$ with $\Phi(\nu)=\E\varphi(\sqrt\nu\,G)$ and $G\sim\N(0,I_d)$. Integration by parts gives $|\Phi'|\le C$ and $|\Phi''(\nu)|\le C/\nu$, hence $|\frac{\dd^2}{\dd u^2}\Phi(u^{2H})|\le Cu^{2H-2}$. The first interval contributes at most $Ch^{1+2H}$ and the others at most
+$Ch^3\sum_{k=1}^{N-1}t_k^{2H-2}$, so $|\E Q_n|\le Ch^{1+2H}\{1+\sum_{k<N}k^{2H-2}\}\le Ch^{H+1/2}$ for every $H$.
+
+\emph{Step 4: the fluctuation.} Use the representation $B_H(u)=c\int_{-\infty}^uk(u,r)\dd W_r$ with a two-sided Brownian motion and $k(u,r)=(u-r)_+^{H-1/2}-(-r)_+^{H-1/2}$ \citep{MvN68}. By the Clark--Ocone formula \citep{Nualart06}, $Q_n-\E Q_n=\int_{-\infty}^TR_r\dd W_r$ with
+\[R_r=c\sum_{k<n}\mathcal T_k\big(k(\cdot,r)\,\gamma_r\big),\qquad \gamma_r(u)=\E[\nabla\varphi(B_H(u))\mid\mathcal F_r].\]
+The Burkholder--Davis--Gundy and Minkowski inequalities give $\|Q_n-\E Q_n\|_4^2\le C\int_{-\infty}^T\|R_r\|_4^2\dd r$. We show that the integral is $O(h^{2H+1})$.
+
+Given $\mathcal F_r$, $B_H(u)$ is Gaussian with mean $m_r(u)$ and covariance $\nu_r(u)I$. Let $\tau=u-r$ if $r\ge0$ and $\tau=u$ if $r<0$. By direct computation with the kernel, $\nu_r(u)\ge c\tau^{2H}$, $|\nu_r'|\le C\tau^{2H-1}$, $|\nu_r''|\le C\tau^{2H-2}$, $\|m_r'(u)\|_p\le C\tau^{H-1}$ and
+$\|m_r''(u)\|_p\le C\tau^{H-2}$. Write $\gamma_r(u)=\Psi(m_r(u),\nu_r(u))$ with $\Psi(z,\nu)=\E\nabla\varphi(z+\sqrt\nu G)$. Since $\nabla\varphi$ is bounded with a bounded derivative, integration by parts gives $|\partial_z\Psi|\le C$, $|\partial_{zz}\Psi|+|\partial_\nu\Psi|\le C\nu^{-1/2}$, $|\partial_{z\nu}\Psi|\le C\nu^{-1}$ and
+$|\partial_{\nu\nu}\Psi|\le C\nu^{-3/2}$. The chain rule then yields
+\begin{equation}\label{eq:gammabounds}
+\|\gamma_r'(u)\|_4\le C\tau^{H-1},\qquad\|\gamma_r''(u)\|_4\le C\tau^{H-2}.
+\end{equation}
+
+\emph{Case $r\in[0,T]$}, say $r\in[t_{j-1},t_j)$. The interval that contains $r$ and the next one are bounded by the size of the kernel, which gives $C\{h^{H+1/2}+h(t_j-r)^{H-1/2}\}$. For $k\ge j+1$, \eqref{eq:gammabounds} gives $\|\partial_u^2(k\gamma_r)\|_4\le C(u-r)^{H-5/2}$, so that
+$\sum_{k\ge j+1}\|\mathcal T_k\|_4\le Ch^3\sum_{i\ge1}(ih)^{H-5/2}\le Ch^{H+1/2}$, because $H-\frac52<-1$. Squaring and integrating over $r$, and using $\int_{t_{j-1}}^{t_j}h^2(t_j-r)^{2H-1}\dd r=h^{2H+2}/(2H)$ on each of the $N$ intervals, gives $\int_0^T\|R_r\|_4^2\dd r\le Ch^{2H+1}$.
+
+\emph{Case $r<0$.} On the first interval $|\mathcal T_0|\le Ch\,|k(h,r)|$ and $\int_{-\infty}^0k(h,r)^2\dd r=Ch^{2H}$. For $u\ge h$ we have $\|k(u,\cdot)\|\le Cu^H$, $\|\partial_uk(u,\cdot)\|\le Cu^{H-1}$ and $\|\partial_u^2k(u,\cdot)\|\le Cu^{H-2}$ in $L^2(-\infty,0)$. With \eqref{eq:gammabounds}, the
+$L^2(-\infty,0)$ norm of $\|\partial_u^2(k\gamma_r)(u)\|_4$ is at most $Cu^{H-2}$. The representation $\mathcal T_k(\psi)=-\frac12\int_{t_k}^{t_{k+1}}(u-t_k)(t_{k+1}-u)\psi''(u)\dd u$ and Minkowski's inequality bound the remaining sum by $Ch^2\int_h^Tu^{H-2}\dd u\le Ch^{1+H}$. Both parts are $O(h^{H+1/2})$.
+
+Steps 1--4 prove the first claim. The observation density $p(y\mid x)$ is bounded and Lipschitz in $(x_{t_1},\dots,x_{t_m})$, so coupling \eqref{eq:model} and \eqref{eq:trap} through the same noise proves the second. \qed
+
+\section{Proof of \texorpdfstring{\cref{thm:separation}}{the separation theorem}}\label{app:separation}
+
+Put $\alpha_k=|\phi_k|^2/s^2$, so that $\sum_k\alpha_k=\Sn$. We use $\alpha-\frac12\alpha^2\le\log(1+\alpha)\le\alpha$ for $\alpha\ge0$.
+
+\emph{Part (a), grid innovations.} Here $\alpha_k=s^{-2}\sum_i(\E[L_iz_k])^2$, and $(\E[L_iz_k])^2=\|\Pi_kL_i\|^2-\|\Pi_{k-1}L_i\|^2$, where $\Pi_k$ is the projection in $L^2(\Omega)$ onto the span of $B_H(t_1),\dots,B_H(t_k)$. Let $L$ be the limit of one of the $L_i$ and let $\Pi_u$ project onto the closed span $\mathcal H_u$ of $\{B_H(r):r\le u\}$. The
+Volterra representation of $B_H$ by a Brownian motion $W$ with the same filtration, valid for every $0<H<1$ \citep{DU99}, gives $\|\Pi_uL\|^2=\int_0^uk_L(r)^2\dd r$, which is continuous in $u$. Finite combinations of values of $B_H$ are dense in $\mathcal H_u$ and are approximated by grid values, so
+$\Pi_{\lfloor Nu/T\rfloor}L_i\to\Pi_uL$ for each $u$. The functions $u\mapsto\|\Pi_{\lfloor Nu/T\rfloor}L_i\|^2$ are non-decreasing and converge pointwise to a continuous limit, hence uniformly. Their largest jump tends to zero, that is $\max_k\alpha_k\to0$. Therefore
+$\Sn-\frac12\Sn\max_k\alpha_k\le\sum_k\log(1+\alpha_k)\le\Sn$ and the sum tends to $\Sn_\infty$.
+
+\emph{Part (a), rotated coordinates.} After a Haar rotation in $\R^D$, $\alpha_k=q_k^\top Aq_k$ with $q_k$ uniform on the sphere, $A$ positive semidefinite and $\tr A=\Sn$. Since $\E(q^\top Aq)^2=\{(\tr A)^2+2\tr A^2\}/\{D(D+2)\}\le3\Sn^2/\{D(D+2)\}$, we obtain
+$\Sn\ge\E\sum_k\log(1+\alpha_k)\ge\Sn-3\Sn^2/(2D)$, and $D\ge N\to\infty$.
+
+\emph{Tail of the cosine coordinates.} Let $\tau_k=\sum_{l\ge k}\alpha_l$, where the $N-1$ residual coordinates are counted after the $J$ cosine ones. For $1\le k\le J$, nestedness of $L_G$ gives $s^2\tau_k=\sum_i\Var(L_i-\E[L_i\mid\xi_0,\dots,\xi_{k-1}])$. Write $g_i=g_i(T)\mathbf 1_{[0,T]}-\int\mathbf 1_{[0,u)}\dd g_i(u)$. Since
+$\mathbf 1_{[0,T]}$ is a multiple of $h_0$, Minkowski's inequality yields
+\[\onetwo{\Var(L_i-\E[L_i\mid\xi_0,\dots,\xi_{k-1}])\le V_i^2\sup_{0\le u\le T}\Var\big(B_H(u)-\E[B_H(u)\mid\xi_0,\dots,\xi_{k-1}]\big).}
+{\begin{gathered}\Var(L_i-\E[L_i\mid\xi_0,\dots,\xi_{k-1}])\\ \le V_i^2\sup_{0\le u\le T}\Var\big(B_H(u)-\E[B_H(u)\mid\xi_0,\dots,\xi_{k-1}]\big).\end{gathered}}\]
+The supremum is at most $T^{2H}$ for $k=1$, and at most $\mu_Hc_HT^{2H}(k-1)^{-2H}/(H\pi^{1+2H})$ for $k\ge2$ by \citep[Proposition~2]{CosChaos}. Because $(k-1)^{-2H}\le4^Hk^{-2H}$ for $k\ge2$, we get $\tau_k\le a_*k^{-2H}$ for $1\le k\le J$.
+
+\emph{Part (b).} The coordinate $k=0$ contributes at most $\log(1+\Sn)$, and the residual coordinates at most $\tau_J\le a_*J^{-2H}$. Split $1\le k<J$ into dyadic blocks $2^j\le k<2^{j+1}$. By concavity of the logarithm, a block contributes at most
+$2^j\log(1+2^{-j}\tau_{2^j})\le2^j\log(1+a_*2^{-j(1+2H)})$. With $u=2^ja_*^{-1/(1+2H)}$ this equals $a_*^{1/(1+2H)}u\log(1+u^{-(1+2H)})$, and summation over $j$ gives the bound with
+\begin{equation}\label{eq:kappa}
+\kappa_H=\sup_{1\le u<2}\sum_{j\in\mathbb Z}2^ju\log\big\{1+(2^ju)^{-(1+2H)}\big\}<\infty .
+\end{equation}
+The series converges at $j\to-\infty$ because $u\log(1/u)$ is summable over dyadic points, and at $j\to\infty$ because its terms decay like $2^{-2Hj}$.
+
+\emph{Part (c).} Let $\Phi_c$ and $\Phi_r$ collect the $\phi_k$ of the cosine and residual coordinates. The posterior precision is $I+\Phi^\top\Phi/s^2$, and the best $q$ in the family matches its diagonal blocks. Hence $2\Gap=\sum_{k\in r}\log(1+\alpha_k)-\log\det S_r$, where $S_r=I+\Phi_r^\top(s^2I+\Phi_c\Phi_c^\top)^{-1}\Phi_r$ is the Schur
+complement of the cosine block. Since $S_r\succeq I$, $0\le2\Gap\le\sum_{k\in r}\alpha_k=\tau_J\le a_*J^{-2H}$. The initial state enters the first sum of \eqref{eq:gap} as one more term and can only increase the determinant. \qed
+

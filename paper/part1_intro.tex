@@ -1,0 +1,35 @@
+\section{Introduction}\label{sec:intro}
+
+River levels, temperature anomalies and the volatility of financial markets are driven by noise with memory. Its increments may be persistent over decades \citep{Beran13} or rougher than those of Brownian motion \citep{GJR18}. Fractional Brownian motion with Hurst index $H\in(0,1)$ models both cases with one parameter
+\citep{MvN68,Biagini08}: $H>\frac12$ gives long memory, $H<\frac12$ gives rough paths and $H=\frac12$ is Brownian motion. Neural stochastic differential equations (SDEs) learn nonlinear dynamics in continuous time from noisy data \citep{Tzen19,Li20,Kidger21}. Combining the two is attractive, because the drift, the noise level and the memory can be
+learned together, but it is difficult. For $H\ne\frac12$ the noise is neither Markovian nor a semimartingale, so the filters, smoothers and path-space bounds behind variational inference for Brownian SDEs \citep{Archambeau07,Opper19} do not apply.
+
+The usual remedy replaces the noise. Markovian lifts approximate fractional Brownian motion by a weighted sum of Ornstein--Uhlenbeck processes \citep{CarmonaCoutin98,HarmsStefanovits19,Harms21,BayerBreneis23}, and \citet{Daems24} built the leading variational method for neural SDEs on such a lift. The lift restores the Markov property,
+but its law differs from the target law, and the difference depends on $H$, the time horizon and the grid. Other work uses fractional noise in neural SDEs for generation and simulation-based training \citep{Tong22,Hayashi22,HanXu26,YangHospedales}. For parametric models, \citet{Beskos15} sample the exact law on a grid by Hamiltonian Monte Carlo,
+with circulant embedding as a reparametrisation. Exact inference is therefore possible on a grid, but it has not been available at a cost that allows a neural drift to be trained.
+
+This paper removes the approximation of the noise law. We discretise the SDE by the trapezoidal rule with the exact increments of fractional Brownian motion, linearise the drift along a path, solve the resulting Gaussian model in closed form, and correct for the nonlinearity by an identity for the evidence. We call the method \CosVI{}, for
+corrected solver-linearised variational inference (\cref{fig:overview}). It has three properties that make it practical. The exact noise law enters only through fast Fourier transforms. The approximate posterior has no trainable parameters, so training optimises the drift, the noise scale and $H$ only. An effective sample size reports, for each
+series, whether the approximation can be trusted.
+
+\begin{widefigure}
+\includegraphics{fig1_overview.pdf}
+\caption{\CosVI{} in one step. The drift is linearised along the current path, the Gaussian model with the exact noise law is solved in closed form, and an evidence identity corrects for the nonlinearity. The dashed arrow repeats the step during training.}\label{fig:overview}
+\end{widefigure}
+
+\paragraph{Contributions}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item \emph{Inference under the exact law for every $H\in(0,1)$.} The evidence identity and its lower bounds (\cref{prop:identity}) hold for any linearisation path and are exact for affine drifts. The cost is quasi-linear in the number of solver steps, and gradients with respect to $H$ need two linear solves.
+\item \emph{One convergence theorem for rough and persistent noise.} The trapezoidal model has strong order $H+\frac12$ for all $0<H<1$, and its likelihood converges at the same rate (\cref{thm:order}).
+\item \emph{A separation theorem for diagonal variational families.} With exact noise coordinates and a diagonal posterior, refining the grid drives the loss to its worst value in grid coordinates, whereas in cosine coordinates the loss stays bounded (\cref{thm:separation}). The same loss biases $H$, by an amount that we compute exactly, and a trained diagonal posterior shows the same pattern (\cref{sec:trained}).
+\item \emph{Two maxima in $H$.} On synthetic data \CosVI{} recovers $H$, $\sigma$ and the drift together, and a published Markovian lift is less accurate for large $H$ (\cref{tab:synthetic}). On three real series the evidence has one maximum on each side of $\frac12$ (\cref{fig:real}a). An exact calculation shows that the two solutions are close in law, so a method for one half of $(0,1)$ would miss a plausible answer.
+\end{enumerate}
+
+The method assumes additive noise and tens to hundreds of observations per series, because one matrix of the size of the data is factorised. Its posterior is Gaussian, so it can miss modes when observations are sparse; the effective sample size exposes this case (\cref{sec:limits}).
+
+\paragraph{Relation to companion papers} The closed-form Gram matrix of the cosine coordinates and the sharp two-sided inequality behind their tail bound are results of \citet{CosChaos}, who use them for forward chaos expansions; \citet{CosCert} use the same inequality for confidence intervals under long memory. We cite them where they
+enter, in \cref{sec:coordinates}, and use neither elsewhere. \citet{CovFourier} treat Gaussian-process regression with fractional covariances, which has no drift to learn. For very rough noise, analytically continued Wiener--Hermite expansions give error bounds for risk measures in the forward problem \citep{AHMED2026111045}; here we solve the
+inverse problem.
+
+\Cref{sec:model} defines the model, \cref{sec:method} the method, and \cref{sec:coordinates} analyses the choice of coordinates. \Cref{sec:experiments} reports the experiments and \cref{sec:conclusion} concludes. Proofs are in the appendices. The Supplementary Material contains further derivations, settings and results.
+

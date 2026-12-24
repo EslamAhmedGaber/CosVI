@@ -1,0 +1,155 @@
+% Supplementary Material for CosVI: one self-contained source.
+\documentclass[final,3p,11pt]{elsarticle}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\biboptions{sort&compress}
+\usepackage{graphicx,booktabs,xcolor,array,longtable}
+\usepackage[font=small,labelfont=bf,skip=5pt]{caption}
+\usepackage{placeins}
+\setlength{\emergencystretch}{3em}
+\setlength{\LTcapwidth}{\textwidth}
+\definecolor{cosblue}{HTML}{1F4E8C}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=cosblue,citecolor=cosblue,urlcolor=cosblue]{hyperref}
+\usepackage[capitalise,nameinlink]{cleveref}
+\pdfstringdefDisableCommands{\def\corref#1{}}
+\hypersetup{pdftitle={Supplementary Material: <<title_plain>>},pdfauthor={Eslam Ahmed, Mohamed A. El-Beltagy, Ahmed Etman, Sroor M. Elnady}}
+\journal{Computational Statistics \& Data Analysis}
+\renewcommand{\thesection}{S.\arabic{section}}
+\renewcommand{\thetable}{S.\arabic{table}}
+\renewcommand{\theequation}{S.\arabic{equation}}
+\renewcommand{\thepage}{S\arabic{page}}
+\newtheorem{proposition}{Proposition}
+\renewcommand{\theproposition}{S.\arabic{proposition}}
+\newcommand{\dd}{\mathop{}\!\mathrm d}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathcal N}
+\newcommand{\plin}{p_{\mathrm{lin}}}
+\newcommand{\E}{\mathbb E}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\KL}{KL}
+\newcommand{\CosVI}{\textsc{CosVI}}
+\setcounter{LTchunksize}{1000}
+\newcommand{\contfoot}[1]{\midrule\multicolumn{#1}{r@{}}{\footnotesize\itshape continued on the next page}\\\endfoot\bottomrule\endlastfoot}
+
+\begin{document}
+\begin{frontmatter}
+\title{Supplementary Material for\\ <<title>>}
+\author[a]{Eslam Ahmed}
+\author[a]{Mohamed A. El-Beltagy}
+\author[a]{Ahmed Etman}
+\author[a,b,c]{Sroor M. Elnady\corref{cor1}}\ead{sroor2016@eng.cu.edu.eg}
+\cortext[cor1]{Corresponding author.}
+\affiliation[a]{organization={Department of Engineering Mathematics and Physics, Faculty of Engineering, Cairo University}, city={Giza}, postcode={12613}, country={Egypt}}
+\affiliation[b]{organization={School of Aeronautics and Astronautics, Zhejiang University}, city={Hangzhou}, postcode={310027}, country={China}}
+\affiliation[c]{organization={Center for Research on Microgrids (CROM), Huanjiang Laboratory}, city={Zhuji, Shaoxing}, postcode={311800}, country={China}}
+\end{frontmatter}
+
+\noindent Section, theorem, equation and table numbers without the letter S refer to the main paper. \Cref{s:linear} writes out the linearised model and its gradients, \cref{s:residual} proves the properties of the cosine coordinates that the separation theorem uses,
+\cref{s:bias} explains how the limiting estimates of $H$ are computed, \cref{s:check} compares the corrected evidence with plain simulation, \cref{s:settings} lists all settings, \cref{s:tables} gives further results, and \cref{s:repro} explains how every number is rebuilt.
+
+\section{The linearised model}\label{s:linear}
+
+\paragraph{Transition matrices} Write states as columns. With $Q_n=I-\frac h2F_n$ and $A_n=Q_{n+1}^{-1}(I+\frac h2F_n)$, the linearised recursion for $e_n=x_n-\bar x_n$ is
+\begin{equation}\label{eq:rec}
+e_{n+1}=A_ne_n+Q_{n+1}^{-1}\Sigma v_n+c_n,\qquad c_n=Q_{n+1}^{-1}\Big[\bar x_n-\bar x_{n+1}+\tfrac h2\{f_\theta(\bar x_n)+f_\theta(\bar x_{n+1})\}\Big].
+\end{equation}
+Hence the block of $J$ for observation $i$ and step $n<n_i$ is $A_{n_i-1}\cdots A_{n+1}Q_{n+1}^{-1}\Sigma$, and the block of $J_0$ is $A_{n_i-1}\cdots A_0$, where $t_{n_i}$ is the $i$-th observation time. The products are formed inside the $m$ observation intervals in parallel and then across intervals, so $N/m+m$
+sequential products are needed instead of $N$. The drift and its Jacobian matrix are evaluated at all $N+1$ points at once.
+
+\paragraph{Posterior samples} \Cref{eq:math} is the pathwise form of Gaussian conditioning. For a prior draw $u'=(v',x_0',\varepsilon')$ and the linear map $L=(J,J_0,sI)$ with prior covariance $\Pi=\operatorname{diag}(\mathcal K,I,I)$, the vector
+\begin{equation}\label{eq:math}
+u=u'+\Pi L^\top C^{-1}(r-Lu')
+\end{equation}
+has the law of $u$ given $Lu=r$. Its mean is $\Pi L^\top C^{-1}r$ and its deviation $u'-\Pi L^\top C^{-1}Lu'$ is odd in $u'$, which gives antithetic pairs at no extra cost. The path then follows from \eqref{eq:rec}.
+
+\paragraph{Gradient of the quadratic form} Let $\psi=b^\top K_H^{-1}g$. Differentiating $K_HK_H^{-1}=I$ gives $\dd(K_H^{-1})=-K_H^{-1}(\dd K_H)K_H^{-1}$ and therefore the gradient stated in the main paper, with $\alpha_u=K_H^{-1}u$. The derivative $\partial_HK_H$ is Toeplitz with symbol
+$\partial_H\rho(k)=\frac12h^{2H}\{2\log h\,(\cdots)+2|k+1|^{2H}\log|k+1|-4|k|^{2H}\log|k|+2|k-1|^{2H}\log|k-1|\}$, where $(\cdots)$ is the bracket of $\rho$ and $0\log0=0$. In the code, $\alpha_b^\top K_H\alpha_g$ is evaluated by the FFT with $\alpha_b,\alpha_g$ held fixed, and automatic differentiation supplies this derivative.
+
+\section{Cosine coordinates}\label{s:residual}
+
+Let $h_0=T^{-1/2}$, $h_k(t)=\sqrt{2/T}\cos(k\pi t/T)$, $Z_k=\int_0^Th_k\,\dd B_H$ and $\xi=L_G^{-1}(Z_0,\dots,Z_{J-1})^\top$ with $L_GL_G^\top=\E[ZZ^\top]$. The entries of this matrix are known in closed form \citep[Proposition~1]{CosChaos}. Let $R$ be the covariance matrix of $B_H-\E[B_H\mid\xi]$ at the interior grid points
+$t_1,\dots,t_{N-1}$.
+
+\begin{proposition}\label{p:residual}
+Let $0<H<1$, $J\ge1$ and $N\ge2$.
+\begin{enumerate}
+\item[(i)] $B_H(0)$ and $B_H(T)$ are functions of $\xi$, so the residual vanishes at both ends.
+\item[(ii)] $R$ is positive definite.
+\item[(iii)] If $L_RL_R^\top=R$ and $\eta\sim\N(0,I_{N-1})$ is independent of $\xi\sim\N(0,I_J)$, then $\E[B_H(t_j)\mid\xi]+(L_R\eta)_j$, $1\le j<N$, together with the end values, has exactly the law of $B_H$ on the grid.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) $B_H(T)=\int_0^T\dd B_H=\sqrt T\,Z_0$ and $B_H(0)=0$. (ii) Suppose $a^\top Ra=0$. Then $\sum_ja_jB_H(t_j)=\sum_{k<J}c_kZ_k$ almost surely for some $c$, that is $\int_0^T(g-p)\,\dd B_H=0$ with $g=\sum_ja_j\mathbf 1_{[0,t_j)}$ and $p=\sum_kc_kh_k$. For a function $u$ of bounded variation on $[0,T]$, extended by zero,
+$\E|\int u\,\dd B_H|^2=C_H\int_{\R}|\hat u(\omega)|^2|\omega|^{1-2H}\dd\omega$ with $C_H>0$. The integral is finite because $\hat u$ is bounded and $O(1/|\omega|)$. It vanishes only if $\hat u=0$ almost everywhere. Hence $g=p$ almost everywhere on $[0,T]$. The function $p$ is continuous, while $g$ jumps by $-a_j$ at the interior point $t_j$. So $a=0$.
+(iii) $(\xi,B_H)$ is jointly Gaussian, hence $B_H=\E[B_H\mid\xi]+(B_H-\E[B_H\mid\xi])$ is a sum of independent terms with the stated covariances.
+\end{proof}
+
+The condition number of $R$ in \cref{t:law} grows from $<<res_cond_lo>>$ at $H=0.05$ to $<<res_cond_hi>>$ at $H=0.95$ ($T=5$, $N=80$, $J=16$). The covariance produced by the two-scale map agrees with $K_H$ to a relative error of at most $<<map_err>>$ for $N$ up to $4096$.
+
+\section{Limiting estimates of the Hurst index}\label{s:bias}
+
+Consider $\dd X_t=-X_t\,\dd t+\sigma\,\dd B_H$ with $T=5$, $m=20$, $s=0.05$ and $N=80$. On the grid the observations are Gaussian with covariance matrix $C(\vartheta)$, $\vartheta=(H,\sigma)$. For a variational family with gap $\mathcal G(\vartheta)$ the expected bound per series under the true $\vartheta_0$ is, up to a constant,
+\[
+-\tfrac12\big\{\operatorname{tr}[C(\vartheta)^{-1}C(\vartheta_0)]+\log\det C(\vartheta)\big\}-\mathcal G(\vartheta),
+\]
+which has no Monte Carlo error. We maximise it on $0.01\le H\le0.99$ from several starting values. The gap does not depend on the data, because the posterior covariance of a linear Gaussian model does not, and the best mean of every family is the exact posterior mean. \Cref{t:bias} lists the maximisers for $\sigma_0=0.5$. The
+estimate of $\sigma$ moves as well.
+
+<<tab_bias>>
+
+\section{The corrected evidence against simulation}\label{s:check}
+
+The identity of the main paper was tested on scalar drifts $f(x)=a\sin(bx)-x$ with one series. The reference simulates $2\times10^6$ paths of the trapezoidal model from the prior and averages the likelihood; the implicit step is solved by Newton's method to rounding error. The corrected evidence uses $20{,}000$ samples and is repeated five times.
+
+<<tab_check>>
+
+With one well ($a=1.5$, $b=1$, two observations) the corrected values agree with the reference within Monte Carlo error. The ESS is large in most repetitions but can fall to $<<chk_ess_low>>$, a sign of heavy-tailed weights. With several wells ($a=b=2$, five observations with $s=0.3$) the posterior has several modes. The Gaussian $q$ covers one of them, the
+corrected evidence is too small by up to $<<chk_fail>>$ nats, and the ESS is at most $<<chk_ess_fail>>$ of $20{,}000$. An ESS far below one per cent of the sample size is therefore a warning that the value cannot be trusted. The converse does not hold in general: a large ESS cannot reveal a mode that no sample has visited.
+
+\section{Settings}\label{s:settings}
+
+\paragraph{Reference data} Synthetic series are generated by Heun's method on $8192$ steps with exact increments, independently of the inference grid. Double well: $f(x)=x-x^3$. Duffing oscillator: $f(x,v)=(v,\,x-x^3-\frac12v)$ with one independent fBm in each component. In both cases $T=5$, $\sigma=0.5$, $s=0.05$, $m=20$ equally spaced
+observations, $48$ training and $16$ test series per data set, and $X_0$ uniform on $[-1.5,1.5]^d$.
+
+\paragraph{Model and training} The drift is a network with two hidden layers of $32$ $\tanh$ units and a linear output. All models use $N=80$ steps for the synthetic data and $N=200$ steps for windows of $50$ observations. We use Adam \citep{Kingma15} with cosine decay and initial rates $0.01$ for $\theta$, $0.02$ for $\log(\mathrm e^{\sigma}-1)$ and $0.05$ for
+$\operatorname{logit}H$; $<<steps_dw>>$ steps for the double well and $<<steps_other>>$ for the other data; and $S=2$ samples (one antithetic pair) per series and step. For the synthetic data the first $50$ steps maximise $\log\plin(y)$ alone, as a warm start. A fixed index is moved linearly from $\frac12$ to its value during the first $150$ steps, since very
+rough noise hides the drift early in training; a learned index starts at $\frac12$. Gradients are clipped at three times a running mean of their norm, separately for each model, and a series whose linearisation diverges is restarted from the interpolated data. A model in which every series diverges returns to its last sound parameters and continues with smaller steps. The same settings are used for all synthetic data sets, noise laws and Hurst indices. Training runs in single precision, with the noise covariance computed in double precision, and scoring in double precision.
+
+\paragraph{Scores} Held-out evidence is the corrected value with $512$ samples per series ($256$ for the Duffing and real data), after the linearisation path has converged. The drift error is the root-mean-square difference between fitted and true drift, weighted by the occupation density of the reference paths.
+
+\paragraph{Markovian lifts} A lift replaces $K_H$ by the covariance matrix of the increments of $\sum_kw_k\{Y_k(t)-Y_k(0)\}$ with $\dd Y_k=-\gamma_kY_k\,\dd t+\dd W$ and one Brownian motion $W$. The \emph{published} lift has the five rates in $[1/20,20]$ and the optimal weights of \citet{Daems24}, in the unit of time of the data.
+The rates are fixed numbers, so the quality of the lift depends on this unit. Since $B_H(ct)$ and $c^HB_H(t)$ have the same law, the lift can be computed on a horizon $T'$ and scaled back. The \emph{rescaled} lift uses the $T'\in\{1,2,5,10,50\}$ whose law is closest to the exact law in Kullback--Leibler divergence. The \emph{tuned} lift has twelve
+rates in $[10^{-6},30]$ and the best $T'$ as well. \Cref{t:law} lists the remaining distances. During training the noise covariance moves linearly from $K_H$ to that of the lift between steps $150$ and $300$, because a sudden change could make training diverge. Everything else is the same as for the exact law, so differences are due to
+the noise law alone. We do not run or redistribute the authors' code.
+
+\paragraph{Trained diagonal posterior} Each noise coordinate and each initial state has its own mean and scale. Grid innovations are the whitened increments; the cosine system applies the discrete cosine transform to the increments and whitens the result, starting with the lowest frequency, so it is also exact. Paths are computed by Heun's method on the same grid, with $8$ samples per series and step. The means start at the interpolated data. Rates and decay are those above, with $0.02$ for the means and log scales. The fitted models are scored by the corrected evidence, like all others.
+
+\paragraph{Real series} Each series is cut into consecutive windows of $50$ observations at unit spacing. Fold $f\in\{1,2,3,4\}$ holds out windows $f,f+4,f+8,\dots$, so every window is held out once. The data of a fold are standardised with the mean and standard deviation of its training windows, and all scores are converted to one common unit, the standard deviation of the whole series. The observation noise is $s=0.1$ standard deviations for the Nile and temperature series. For the logarithm of the daily range it is
+$0.29$ before standardisation, the standard deviation of the log range of a Brownian day \citep{ABD02}. The drift is $f(x)=a-\lambda x$ plus the network, whose output layer starts at zero. In every fold we first fit the linear model by exact maximum likelihood, once with $H<\frac12$ and once with $H>\frac12$. Both fits start a neural drift with learned $H$, and the one with the higher training evidence is kept. This is repeated for three initial networks. Lifts are treated in the same way at each fixed $H$ in $\{0.1,0.2,0.3,0.4,0.45,0.55,0.6,0.7,0.8,0.9\}$, with one initial network, and in each fold the index with the largest training evidence is used. For the evidence as a function of $H$, all windows are used, treated as independent, with a linear drift; \cref{t:profile} shows that both maxima persist on a grid four times finer and for other levels of observation noise. The difference between them is stable for the first two series, but not for the daily range. The divergences between the two solutions follow from the Gaussian laws of the linear models fitted to all windows, minimised over all linear models on the other side of $\frac12$. The stationary reference is fractional Gaussian noise plus white noise with a constant mean, fitted to the same folds by exact maximum likelihood.
+
+\section{Further results}\label{s:tables}
+
+<<tab_law>>
+
+<<tab_dw_full>>
+
+<<tab_evidence>>
+
+<<tab_trained>>
+
+<<tab_profile>>
+
+<<tab_mesh>>
+
+<<text_iwae>>
+
+\section{Reproducibility}\label{s:repro}
+
+The archive \texttt{CosVI\_Code\_and\_Data.zip} contains the library, the unit tests, the scripts of all experiments, the stored results and the two public series. The README lists one command per table and figure. All printed numbers are filled from the stored result files when the paper is built. The daily range of the S\&P~500 index comes with
+the Python package \texttt{arch} \citep{archpkg}; it is loaded from there and not redistributed.
+
